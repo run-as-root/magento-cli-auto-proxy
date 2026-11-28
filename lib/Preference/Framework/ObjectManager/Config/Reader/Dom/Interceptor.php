@@ -3,27 +3,14 @@ declare(strict_types=1);
 
 namespace RunAsRoot\CliConstructorArgAutoProxy\Preference\Framework\ObjectManager\Config\Reader\Dom;
 
-use Magento\Framework\App\ObjectManager;
-use Magento\Framework\ObjectManager\Config\Reader\Dom as OriginDom;
-use RunAsRoot\CliConstructorArgAutoProxy\Plugin\Dom\EnrichCliConfigWithProxyPlugin;
+use RunAsRoot\CliConstructorArgAutoProxy\ObjectManager\Config\Reader\Dom;
 
-class Interceptor extends OriginDom
+/**
+ * @deprecated The DI config reader is no longer declared as a preference, as Magento >= 2.4.8 fails on it during
+ *             setup:di:compile. Kept only so that an outdated app/etc/cli_arg_auto_proxy/di.xml, which still
+ *             declares the preference, does not break the application. Will be removed in the next major version.
+ * @see Dom
+ */
+class Interceptor extends Dom
 {
-    public function read($scope = null)
-    {
-        $result = parent::read($scope);
-
-        return $this->runPlugin($result, $scope);
-    }
-
-    /**
-     * Workaround for plugin execution.
-     * You can not define plugin over Dom config reader, as it is created before Magento plugin functionality starts.
-     */
-    private function runPlugin(array $result, ?string $scope): array
-    {
-        /** @var EnrichCliConfigWithProxyPlugin $enrichPlugin */
-        $enrichPlugin = ObjectManager::getInstance()->get(EnrichCliConfigWithProxyPlugin::class);
-        return $enrichPlugin->afterRead($this, $result, $scope);
-    }
 }
