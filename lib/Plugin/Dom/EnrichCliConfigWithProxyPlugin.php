@@ -3,9 +3,9 @@ declare(strict_types=1);
 
 namespace RunAsRoot\CliConstructorArgAutoProxy\Plugin\Dom;
 
+use Magento\Framework\ObjectManager\Config\Reader\Dom;
 use Psr\Log\LoggerInterface;
 use ReflectionException;
-use RunAsRoot\CliConstructorArgAutoProxy\Preference\Framework\ObjectManager\Config\Reader\Dom\Interceptor;
 use RunAsRoot\CliConstructorArgAutoProxy\Service\EnrichCliConfigWithProxyService;
 
 class EnrichCliConfigWithProxyPlugin
@@ -24,7 +24,7 @@ class EnrichCliConfigWithProxyPlugin
     /**
      * @SuppressWarnings(PHPMD.UnusedFormalParameter)
      */
-    public function afterRead(Interceptor $subject, array $result, ?string $scope): array
+    public function afterRead(Dom $subject, array $result, ?string $scope): array
     {
         if ($scope !== 'global') {
             return $result;

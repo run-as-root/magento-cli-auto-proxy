@@ -14,21 +14,25 @@ Entry point of functionality is based on DI config reader that is used in both c
 #### `\RunAsRoot\CliConstructorArgAutoProxy\Plugin\Dom\EnrichCliConfigWithProxyPlugin`
 * responsible for enriching DI config with Proxies for CLI command constructor arguments;
 * executed after DI config reading;
-* plugin is executed in not trivial way - via preference on DOM config reader of DI (see section bellow for more details) 
-* Caller class: `\RunAsRoot\CliConstructorArgAutoProxy\Preference\Framework\ObjectManager\Config\Reader\Dom\Interceptor`
+* plugin is executed in not trivial way - called by a custom DI config reader (see section bellow for more details)
+* Caller class: `\RunAsRoot\CliConstructorArgAutoProxy\ObjectManager\Config\Reader\Dom`
 
-### Preferences
+### DI config reader
 
-| source-class                                       | custom-class                                                          |
-|----------------------------------------------------|-----------------------------------------------------------------------|
-| Magento\Framework\ObjectManager\Config\Reader\Dom  | ...\Preference\Framework\ObjectManager\Config\Reader\Dom\Interceptor  |
+Configured in `app/etc/cli_arg_auto_proxy/di.xml`:
 
+| type                                             | argument        | value                                                                                                                              |
+|--------------------------------------------------|-----------------|------------------------------------------------------------------------------------------------------------------------------------|
+| Magento\Framework\App\ObjectManager\ConfigLoader | `readerFactory` | `RunAsRootCliArgAutoProxyDomReaderFactory` - virtual type of `Magento\Framework\ObjectManager\Config\Reader\DomFactory` creating `...\ObjectManager\Config\Reader\Dom` |
 
-#### `\RunAsRoot\CliConstructorArgAutoProxy\Preference\Framework\ObjectManager\Config\Reader\Dom\Interceptor`
+#### `\RunAsRoot\CliConstructorArgAutoProxy\ObjectManager\Config\Reader\Dom`
 Workaround for plugin execution.  
-This override has the same purpose as regular Magento 2 Interceptors - hook for calling plugins.  
-It is not possible to define plugin over DOM config reader, as it is created before Magento plugin functionality starts. 
-Preference is the only way to hook in.
+Extends the DOM config reader of DI and calls the plugin after the DI config has been read - same purpose as regular Magento 2 Interceptors.  
+It is not possible to define plugin over DOM config reader, as it is created before Magento plugin functionality starts.  
+The reader is deliberately not declared as a preference for `Magento\Framework\ObjectManager\Config\Reader\Dom`:
+since Magento 2.4.8, `setup:di:compile` fails for preferences pointing to classes that are not part of DI compilation
+(this package is not a Magento module), see [#18](https://github.com/run-as-root/magento-cli-auto-proxy/issues/18).  
+The former preference class `...\Preference\Framework\ObjectManager\Config\Reader\Dom\Interceptor` is deprecated.
 
 ### Services
 

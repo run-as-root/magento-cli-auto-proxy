@@ -1,5 +1,20 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <preference for="Magento\Framework\ObjectManager\Config\Reader\Dom"
-                type="RunAsRoot\CliConstructorArgAutoProxy\Preference\Framework\ObjectManager\Config\Reader\Dom\Interceptor" />
+    <!--
+        The DI config loader creates its reader through this factory, so the read config gets enriched with proxies
+        for CLI command constructor arguments. Deliberately no preference for the core reader: since Magento 2.4.8,
+        setup:di:compile fails for preferences pointing to classes outside of DI compilation (this package is not
+        a module), see https://github.com/run-as-root/magento-cli-auto-proxy/issues/18
+    -->
+    <virtualType name="RunAsRootCliArgAutoProxyDomReaderFactory"
+                 type="Magento\Framework\ObjectManager\Config\Reader\DomFactory">
+        <arguments>
+            <argument name="instanceName" xsi:type="string">RunAsRoot\CliConstructorArgAutoProxy\ObjectManager\Config\Reader\Dom</argument>
+        </arguments>
+    </virtualType>
+    <type name="Magento\Framework\App\ObjectManager\ConfigLoader">
+        <arguments>
+            <argument name="readerFactory" xsi:type="object">RunAsRootCliArgAutoProxyDomReaderFactory</argument>
+        </arguments>
+    </type>
 </config>

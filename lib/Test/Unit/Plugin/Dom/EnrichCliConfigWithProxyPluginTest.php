@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace RunAsRoot\CliConstructorArgAutoProxy\Test\Unit\Plugin\Dom;
 
+use Magento\Framework\ObjectManager\Config\Reader\Dom;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use RunAsRoot\CliConstructorArgAutoProxy\Plugin\Dom\EnrichCliConfigWithProxyPlugin;
-use RunAsRoot\CliConstructorArgAutoProxy\Preference\Framework\ObjectManager\Config\Reader\Dom\Interceptor;
 use RunAsRoot\CliConstructorArgAutoProxy\Service\EnrichCliConfigWithProxyService;
 
 final class EnrichCliConfigWithProxyPluginTest extends TestCase
@@ -24,7 +24,7 @@ final class EnrichCliConfigWithProxyPluginTest extends TestCase
 
     public function test_after_read(): void
     {
-        $subject = $this->createMock(Interceptor::class);
+        $subject = $this->createStub(Dom::class);
         $result = ['foo' => 'bar'];
         $scope = 'global';
 
@@ -37,7 +37,7 @@ final class EnrichCliConfigWithProxyPluginTest extends TestCase
 
     public function test_after_read_with_non_global_scope(): void
     {
-        $subject = $this->createMock(Interceptor::class);
+        $subject = $this->createStub(Dom::class);
         $result = ['foo' => 'bar'];
         $scope = 'foo';
 
@@ -49,7 +49,7 @@ final class EnrichCliConfigWithProxyPluginTest extends TestCase
 
     public function test_after_read_with_exception(): void
     {
-        $subject = $this->createMock(Interceptor::class);
+        $subject = $this->createStub(Dom::class);
         $result = ['foo' => 'bar'];
         $scope = 'global';
 
