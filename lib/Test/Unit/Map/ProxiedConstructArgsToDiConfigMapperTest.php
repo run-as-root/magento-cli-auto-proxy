@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace RunAsRoot\CliConstructorArgAutoProxy\Test\Unit\Map;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RunAsRoot\CliConstructorArgAutoProxy\Mapper\ProxiedConstructArgsToDiConfigMapper;
 
@@ -19,8 +20,11 @@ final class ProxiedConstructArgsToDiConfigMapperTest extends TestCase
     }
 
     /**
+     * The annotation is read by PHPUnit 9, the attribute by PHPUnit 10+ (PHPUnit 12+ ignores annotations).
+     *
      * @dataProvider mapDataProvider
      */
+    #[DataProvider('mapDataProvider')]
     public function test_map(array $diConfig, string $instanceClassName, array $proxiedConstructArgsConfig, array $expected): void
     {
         $result = $this->sut->map($diConfig, $instanceClassName, $proxiedConstructArgsConfig);
