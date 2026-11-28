@@ -49,7 +49,7 @@ composer req run_as_root/magento-cli-auto-proxy:^1
 - [x] PHP 8 support
 - [x] Unit tests coverage
 - [ ] Static tests coverage
-  - [ ] php linting
+  - [x] php linting
   - [ ] phpcs
   - [ ] phpmd
   - [x] phpstan
