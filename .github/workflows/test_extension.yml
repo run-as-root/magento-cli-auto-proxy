@@ -9,38 +9,38 @@ on:
 permissions:
   contents: read
 
+env:
+  # PHP extensions required by magento/framework
+  PHP_EXTENSIONS: bcmath, ftp, gd, intl, soap, sodium, xsl, zip
+
 jobs:
   validate-composer:
 
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Validate composer.json and composer.lock
+      - name: Validate composer.json
         run: composer validate
 
-  build:
-
+  PHP-Compatibility:
     runs-on: ubuntu-latest
 
     needs: validate-composer
 
     steps:
-      - uses: actions/checkout@v3
-      - uses: ./.github/actions/composer-cache
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
 
       - name: Install dependencies
-        run: composer install --prefer-dist --no-progress
-
-  PHP-Compatibility:
-    runs-on: ubuntu-latest
-
-    needs: build
-
-    steps:
-      - uses: actions/checkout@v3
-      - uses: ./.github/actions/composer-cache
+        run: composer update --prefer-dist --no-progress
 
       - name: PHP 7.4 compatibility
         run: composer sniffer:php7.4
@@ -57,14 +57,26 @@ jobs:
       - name: PHP 8.3 compatibility
         run: composer sniffer:php8.3
 
+      - name: PHP 8.4 compatibility
+        run: composer sniffer:php8.4
+
   Static-tests:
     runs-on: ubuntu-latest
 
-    needs: build
+    needs: validate-composer
 
     steps:
-      - uses: actions/checkout@v3
-      - uses: ./.github/actions/composer-cache
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-progress
 
       - name: phpstan
         run: composer phpstan
@@ -72,49 +84,65 @@ jobs:
   PHP-Unit:
     runs-on: ubuntu-latest
 
-    needs: build
+    needs: validate-composer
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php-version: '8.2'
+            magento: '2.4.6'
+            magento-framework: '103.0.6.*'
+          - php-version: '8.3'
+            magento: '2.4.7'
+            magento-framework: '103.0.7.*'
+          - php-version: '8.4'
+            magento: '2.4.8'
+            magento-framework: '103.0.8.*'
+          - php-version: '8.4'
+            magento: '2.4.9'
+            magento-framework: '103.0.9.*'
+
+    name: PHP-Unit (PHP ${{ matrix.php-version }}, Magento ${{ matrix.magento }})
 
     steps:
-      - uses: actions/checkout@v3
-      - uses: ./.github/actions/composer-cache
+      - uses: actions/checkout@v4
 
-      - name: Setup PHP with Xdebug
+      - name: Setup PHP ${{ matrix.php-version }}
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.1'
-          coverage: xdebug
+          php-version: ${{ matrix.php-version }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - name: Install dependencies with magento/framework ${{ matrix.magento-framework }}
+        run: |
+          composer require --no-update "magento/framework:${{ matrix.magento-framework }}"
+          composer update --prefer-dist --no-progress --with-all-dependencies
 
       - name: PHP Unit
-        run: composer phpunit
+        run: composer phpunit -- --no-coverage
 
-      - name: phpunit-coverage-badge
-        uses: timkrase/phpunit-coverage-badge@v1.2.0
-        with:
-          push_badge: true
-          commit_message: "Update coverage badge"
-          repo_token: ${{ secrets.GITHUB_TOKEN }}
-
-  Lint:
+  PHP-Lint:
     runs-on: ubuntu-latest
-    needs: build
-    
-    permissions:
-      contents: read
-      packages: read
-      statuses: write # To report GitHub Actions status checks
+
+    needs: validate-composer
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: [ '7.4', '8.0', '8.1', '8.2', '8.3', '8.4' ]
+
+    name: PHP-Lint (PHP ${{ matrix.php-version }})
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v4
 
-      - name: Super-linter
-        uses: super-linter/super-linter@v6.7.0
-        env:
-          # To report GitHub Actions status checks
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VALIDATE_PHP: true
-          VALIDATE_PHP_PSALM: false
-          VALIDATE_PHP_PHPCS: false
-          VALIDATE_PHP_PHPSTAN: false
+      - name: Setup PHP ${{ matrix.php-version }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+
+      - name: Lint PHP files
+        run: composer lint:php
