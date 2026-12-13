@@ -1,6 +1,7 @@
 name: Test Extension
 
 on:
+  workflow_dispatch:
   push:
     branches: [ "main" ]
   pull_request:
@@ -14,6 +15,27 @@ env:
   PHP_EXTENSIONS: bcmath, ftp, gd, intl, soap, sodium, xsl, zip
 
 jobs:
+  compute_matrix:
+    name: Compute Magento matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.supported-version.outputs.matrix }}
+    steps:
+      - uses: graycoreio/github-actions-magento2/supported-version@v9.4.1
+        id: supported-version
+        with:
+          kind: currently-supported
+          include_services: true
+
+  # PHP-Unit below runs lib/Test/Unit. Graycore looks for Test/Unit at the package root.
+  check-extension:
+    name: Check Extension
+    needs: compute_matrix
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@v9.4.1
+    with:
+      matrix: ${{ needs.compute_matrix.outputs.matrix }}
+      fail-fast: false
+
   validate-composer:
 
     runs-on: ubuntu-latest
